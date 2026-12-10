@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRIMATRA Attendance System</title>
+<link rel="icon" type="image/jpeg" href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjBz2OfbFnOBtqYgUelV2ehatIKLAL0M-FirBINPJMKY-t1NtwoKG5xOxBr6PPy5X_qn1Cf1eP2AaMtFd6BAPeT1FjGH6l4V5qVWco744r5eVGqAKwaos-E0EFF-sUp4LhBb8KetrGIiZLWln8bVDL5ZTdkLmcyKwHFTw7JfAxcO6l8htRyP_D6w45Ojkgc/s1600/pt-trimatra-liguna-629.jpg">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = { darkMode:'class', theme:{ extend:{ fontFamily:{ sans:['Inter','sans-serif'], display:['Plus Jakarta Sans','sans-serif'], mono:['JetBrains Mono','monospace'] } } } }
+</script>
+<style>
+  body{font-family:'Inter',sans-serif}
+  h1,h2,h3,h4,.font-display{font-family:'Plus Jakarta Sans',sans-serif}
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:#475569;border-radius:4px}
+  .fade-in{animation:fadeIn .3s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card-hover{transition:all .22s ease}
+  .card-hover:hover{transform:translateY(-2px);box-shadow:0 12px 28px -10px rgba(15,76,129,.3)}
+  .glass{backdrop-filter:blur(16px);background:rgba(255,255,255,.85)}
+  .dark .glass{background:rgba(11,18,32,.85)}
+  .scroll-area{max-height:340px;overflow-y:auto;padding-right:4px}
+
+  .checkin-btn{
+    background:linear-gradient(135deg,#1E40AF 0%,#3B82F6 60%,#F59E0B 100%);
+    box-shadow:0 10px 24px rgba(30,64,175,.35);
+    transition:all .25s cubic-bezier(.4,0,.2,1);
+    position:relative;overflow:hidden;
+  }
+  .checkin-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 14px 32px rgba(30,64,175,.45)}
+  .checkin-btn:active{transform:translateY(0) scale(.995)}
+  .checkin-btn:disabled{cursor:not-allowed}
+  .checkin-btn.is-out{background:linear-gradient(135deg,#D97706 0%,#F59E0B 60%,#3B82F6 100%);box-shadow:0 10px 24px rgba(217,119,6,.35)}
+  .checkin-btn.is-done{background:linear-gradient(135deg,#10B981,#059669);box-shadow:0 6px 16px rgba(16,185,129,.25);opacity:.9}
+  .checkin-btn.is-izin{background:linear-gradient(135deg,#D97706,#F59E0B);box-shadow:0 6px 16px rgba(217,119,6,.25);opacity:.9}
+  .checkin-btn.is-sakit{background:linear-gradient(135deg,#EA580C,#F97316);box-shadow:0 6px 16px rgba(234,88,12,.25);opacity:.9}
+  .btn-shine{position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);transform:skewX(-20deg);transition:left .7s ease;pointer-events:none}
+  .checkin-btn:hover:not(:disabled) .btn-shine{left:130%}
+
+  .stat-card{transition:all .2s ease}
+  .stat-card:hover{transform:translateY(-2px);filter:brightness(1.08)}
+
+  .status-opt{background:#fff;border-color:#e2e8f0;color:#64748b;transition:all .2s ease}
+  .dark .status-opt{background:#334155;border-color:#475569;color:#94a3b8}
+  .status-opt:hover{border-color:#3b82f6;color:#1e40af}
+  .dark .status-opt:hover{border-color:#60a5fa;color:#93c5fd}
+  .status-opt.selected{background:linear-gradient(135deg,#DBEAFE,#BFDBFE);border-color:#3B82F6;color:#1E40AF;box-shadow:0 4px 12px rgba(59,130,246,.18)}
+  .dark .status-opt.selected{background:linear-gradient(135deg,rgba(59,130,246,.2),rgba(59,130,246,.3));border-color:#60A5FA;color:#93C5FD}
+
+  .camera-video{ transform: scaleX(-1); }
+  .camera-video.rear{ transform: none; }
+  #cameraVideo{ width:100%; height:100%; object-fit:cover; background:#000; display:block; }
+  .camera-frame{ position:relative; }
+
+  @media print { .no-print { display: none !important; } }
+</style>
+</head>
+<body class="bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-slate-100 transition-colors duration-300">
+
+<!-- ============ LOGIN PAGE ============ -->
+<div id="loginPage" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#0F4C81]/5 to-[#E0A800]/5 dark:from-[#0B1220] dark:to-[#0f172a]">
+  <div class="w-full max-w-md bg-white dark:bg-slate-800 rounded-3xl shadow-2xl p-8 fade-in">
+    <div class="text-center mb-6">
+      <div class="w-20 h-20 rounded-2xl mx-auto mb-4 overflow-hidden shadow-lg shadow-blue-900/20 bg-white ring-2 ring-blue-900/10">
+        <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjBz2OfbFnOBtqYgUelV2ehatIKLAL0M-FirBINPJMKY-t1NtwoKG5xOxBr6PPy5X_qn1Cf1eP2AaMtFd6BAPeT1FjGH6l4V5qVWco744r5eVGqAKwaos-E0EFF-sUp4LhBb8KetrGIiZLWln8bVDL5ZTdkLmcyKwHFTw7JfAxcO6l8htRyP_D6w45Ojkgc/s1600/pt-trimatra-liguna-629.jpg" alt="PT Trimatra Iiguna" class="w-full h-full object-contain p-1">
+      </div>
+      <h2 class="font-display text-2xl font-extrabold">PT TRIMATRA IIGUNA</h2>
+      <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">Attendance System</p>
+    </div>
+    <div class="flex gap-2 mb-6 bg-slate-100 dark:bg-slate-700/50 p-1 rounded-xl">
+      <button id="tabMasuk" onclick="switchAuthTab('masuk')" class="flex-1 py-2.5 rounded-lg font-semibold text-sm transition bg-white dark:bg-slate-800 shadow-sm">Masuk</button>
+      <button id="tabDaftar" onclick="switchAuthTab('daftar')" class="flex-1 py-2.5 rounded-lg font-semibold text-sm transition text-slate-500">Daftar</button>
+    </div>
+    <div id="formMasuk" class="space-y-4">
+      <div>
+        <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2 block">USERNAME</label>
+        <div class="relative"><i class="fa-solid fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input type="text" id="loginUser" placeholder="Masukkan username" class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 border-2 border-transparent focus:border-[#0F4C81] outline-none transition text-sm"></div>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2 block">PASSWORD</label>
+        <div class="relative"><i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input type="password" id="loginPass" placeholder="Masukkan password" class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 border-2 border-transparent focus:border-[#0F4C81] outline-none transition text-sm"></div>
+      </div>
+      <p id="loginError" class="hidden text-sm text-red-500 font-semibold text-center"></p>
+      <button onclick="doLogin()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0F4C81] to-[#0a3559] text-white font-display font-bold hover:shadow-lg hover:shadow-blue-900/30 transition active:scale-[.98]">
+        <i class="fa-solid fa-sign-in-alt mr-2"></i>MASUK
+      </button>
+    </div>
+    <div id="formDaftar" class="space-y-3 hidden">
+      <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2 block">NAMA LENGKAP</label>
+        <div class="relative"><i class="fa-solid fa-id-card absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input type="text" id="regNama" oninput="suggestUsername()" placeholder="Nama lengkap Anda" class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 border-2 border-transparent focus:border-[#0F4C81] outline-none transition text-sm"></div>
+      </div>
+      <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2 block">USERNAME</label>
+        <div class="relative"><i class="fa-solid fa-at absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input type="text" id="regUsername" oninput="this.dataset.manual='1'" placeholder="Pilih username" class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 border-2 border-transparent focus:border-[#0F4C81] outline-none transition text-sm"></div>
+        <p class="text-[10px] text-slate-400 mt-1">Bisa diubah · huruf/angka/underscore</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2 block">JABATAN</label>
+          <div class="relative"><i class="fa-solid fa-briefcase absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="regJabatan" placeholder="Staff IT" class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 border-2 border-transparent focus:border-[#0F4C81] outline-none transition text-sm"></div>
+        </div>
+        <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2 block">DIVISI</label>
+          <div class="relative"><i class="fa-solid fa-building absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="regDivisi" placeholder="IT" class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 border-2 border-transparent focus:border-[#0F4C81] outline-none transition text-sm"></div>
+        </div>
+      </div>
+      <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2 block">PASSWORD</label>
+        <div class="relative"><i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input type="password" id="regPass" placeholder="Minimal 4 karakter" class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 border-2 border-transparent focus:border-[#0F4C81] outline-none transition text-sm"></div>
+      </div>
+      <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2 block">KONFIRMASI PASSWORD</label>
+        <div class="relative"><i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input type="password" id="regPass2" placeholder="Ulangi password" class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 border-2 border-transparent focus:border-[#0F4C81] outline-none transition text-sm"></div>
+      </div>
+      <p id="regError" class="hidden text-sm text-red-500 font-semibold text-center"></p>
+      <button onclick="doRegister()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0F4C81] to-[#0a3559] text-white font-display font-bold hover:shadow-lg hover:shadow-blue-900/30 transition active:scale-[.98]">
+        <i class="fa-solid fa-user-plus mr-2"></i>DAFTAR
+      </button>
+    </div>
+    <button onclick="toggleDark()" class="mt-6 mx-auto block w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
+      <i class="fa-solid fa-moon dark:hidden"></i><i class="fa-solid fa-sun hidden dark:inline text-yellow-500"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ============ DASHBOARD KARYAWAN ============ -->
+<div id="karyawanPage" class="hidden min-h-screen relative">
+  <div class="fixed inset-0 -z-10" style="background:radial-gradient(ellipse 80% 50% at top, rgba(30,64,175,0.18), transparent 60%), radial-gradient(ellipse 60% 50% at bottom right, rgba(245,158,11,0.10), transparent 60%), #0B1220;"></div>
+
+  <header class="relative z-40 border-b border-white/10 backdrop-blur-xl bg-black/30">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl overflow-hidden shadow-lg shadow-blue-900/30 bg-white ring-2 ring-blue-400/30">
+          <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjBz2OfbFnOBtqYgUelV2ehatIKLAL0M-FirBINPJMKY-t1NtwoKG5xOxBr6PPy5X_qn1Cf1eP2AaMtFd6BAPeT1FjGH6l4V5qVWco744r5eVGqAKwaos-E0EFF-sUp4LhBb8KetrGIiZLWln8bVDL5ZTdkLmcyKwHFTw7JfAxcO6l8htRyP_D6w45Ojkgc/s1600/pt-trimatra-liguna-629.jpg" alt="Logo" class="w-full h-full object-contain p-0.5">
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-white text-sm leading-tight">TRIMATRA</h1>
+          <p class="text-[10px] text-blue-300/70 tracking-wider">ATTENDANCE SYSTEM</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden md:flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/10">
+          <span class="w-2 h-2 rounded-full bg-green-400"></span>
+          <span id="liveClock" class="text-sm font-mono text-white tabular-nums">00:00:00</span>
+        </div>
+        <button onclick="toggleDark()" class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition">
+          <i class="fa-solid fa-moon dark:hidden text-blue-300"></i>
+          <i class="fa-solid fa-sun hidden dark:inline text-yellow-400"></i>
+        </button>
+        <div class="flex items-center gap-2 pl-2 sm:pl-3 border-l border-white/10">
+          <div id="kAvatar" class="w-10 h-10 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center text-white font-bold text-sm ring-2 ring-yellow-400/40 overflow-hidden"></div>
+          <div class="hidden sm:block">
+            <p id="kName" class="text-sm font-semibold text-white leading-tight"></p>
+            <p id="kRole" class="text-[10px] text-blue-300/70"></p>
+          </div>
+        </div>
+        <button onclick="logout()" class="w-10 h-10 rounded-xl bg-red-500/20 border border-red-400/30 text-red-300 hover:bg-red-500/30 transition flex items-center justify-center">
+          <i class="fa-solid fa-sign-out-alt text-sm"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8 relative z-10">
+    <div class="text-center mb-8 fade-in">
+      <p class="text-xs font-bold text-yellow-400 tracking-[0.3em] mb-3">SELAMAT DATANG</p>
+      <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-white mb-2">Halo, <span id="greetName" class="text-yellow-400"></span>! 👋</h2>
+      <p id="dateNow" class="text-blue-200/60 text-sm"></p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+      <div class="rounded-3xl p-6 relative overflow-hidden bg-gradient-to-br from-blue-600/30 to-yellow-500/15 border border-white/10">
+        <div class="relative text-center">
+          <div class="relative inline-block mb-4">
+            <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center text-white font-display font-bold text-3xl shadow-lg shadow-yellow-900/20 ring-4 ring-yellow-400/30 overflow-hidden" id="bigAvatar"></div>
+            <button onclick="openEditProfil()" class="absolute -bottom-2 -right-2 w-9 h-9 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-lg border-2 border-white/20 transition" title="Edit Profil">
+              <i class="fa-solid fa-camera text-xs"></i>
+            </button>
+          </div>
+          <h3 id="profileName" class="font-display font-bold text-white text-lg"></h3>
+          <p id="profileRole" class="text-blue-300/70 text-xs mb-3"></p>
+          <span id="profileNik" class="text-[10px] px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 font-mono"></span>
+          <div class="mt-4">
+            <button onclick="openEditProfil()" class="px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-xs font-semibold hover:bg-white/15 transition">
+              <i class="fa-solid fa-pen mr-1"></i>Edit Profil
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-2 space-y-4">
+        <div class="rounded-3xl p-6 relative overflow-hidden bg-gradient-to-br from-yellow-500/15 to-blue-600/20 border border-white/10 text-center">
+          <p class="text-xs font-bold text-yellow-400 tracking-[0.25em] mb-3">WAKTU SEKARANG</p>
+          <div id="bigClock" class="font-display text-5xl sm:text-6xl font-extrabold text-white tabular-nums tracking-tight">00:00:00</div>
+          <p class="text-blue-300/60 text-xs mt-3 font-medium">Waktu Indonesia Barat · <span id="dateShort"></span></p>
+        </div>
+
+        <div class="rounded-3xl p-5 bg-white/5 border border-white/10">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-white text-sm"><i class="fa-solid fa-camera text-yellow-400 mr-2"></i>Foto Bukti Kehadiran</h3>
+            <span class="text-[10px] px-2 py-1 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-400/30 font-bold">OPSIONAL</span>
+          </div>
+          <div class="flex items-center gap-4">
+            <div id="previewBox" onclick="openCamera('attendance')" class="w-20 h-20 rounded-2xl border-2 border-dashed border-blue-400/40 bg-blue-500/5 flex flex-col items-center justify-center cursor-pointer hover:border-yellow-400 hover:bg-yellow-500/10 transition-all duration-200 overflow-hidden relative">
+              <i class="fa-solid fa-camera text-2xl text-blue-300"></i>
+              <span class="text-[9px] text-blue-300/70 mt-1 font-semibold">Foto</span>
+            </div>
+            <div class="flex-1">
+              <p class="text-xs text-blue-200/70 leading-relaxed mb-2">Ambil foto langsung dari kamera sebagai bukti kehadiran. Tidak wajib.</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="openCamera('attendance')" class="px-3 py-1.5 rounded-lg bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold hover:bg-blue-500/30 transition">
+                  <i class="fa-solid fa-camera mr-1"></i>Ambil Foto
+                </button>
+                <button onclick="document.getElementById('fotoInput').click()" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-blue-200/70 text-xs font-semibold hover:bg-white/10 transition">
+                  <i class="fa-solid fa-upload mr-1"></i>Upload
+                </button>
+                <button onclick="hapusFoto()" id="btnHapusFoto" class="hidden px-3 py-1.5 rounded-lg bg-red-500/20 border border-red-400/30 text-red-300 text-xs font-semibold hover:bg-red-500/30 transition">
+                  <i class="fa-solid fa-trash mr-1"></i>Hapus
+                </button>
+              </div>
+            </div>
+            <input type="file" id="fotoInput" accept="image/*" onchange="previewFoto(event)" class="hidden">
+          </div>
+        </div>
+
+        <button onclick="openRangkuman()" class="w-full py-3.5 rounded-2xl bg-white/5 border border-yellow-400/30 text-yellow-400 font-display font-bold hover:bg-yellow-500/10 transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-file-lines"></i>Lihat Rangkuman Laporan Absensi
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 mb-5">
+      <div class="rounded-2xl p-5 bg-gradient-to-br from-green-500/20 to-green-600/5 border border-green-400/20">
+        <div class="flex items-center gap-2 mb-2">
+          <div class="w-9 h-9 rounded-xl bg-green-500/25 flex items-center justify-center">
+            <i class="fa-solid fa-right-to-bracket text-green-400 text-sm"></i>
+          </div>
+          <span class="text-xs font-bold text-green-300 tracking-wider">MASUK</span>
+        </div>
+        <p id="jamMasuk" class="text-4xl font-display font-extrabold text-white tabular-nums">--:--</p>
+      </div>
+      <div class="rounded-2xl p-5 bg-gradient-to-br from-yellow-500/20 to-orange-600/5 border border-yellow-400/20">
+        <div class="flex items-center gap-2 mb-2">
+          <div class="w-9 h-9 rounded-xl bg-yellow-500/25 flex items-center justify-center">
+            <i class="fa-solid fa-right-from-bracket text-yellow-400 text-sm"></i>
+          </div>
+          <span class="text-xs font-bold text-yellow-300 tracking-wider">KELUAR</span>
+        </div>
+        <p id="jamKeluar" class="text-4xl font-display font-extrabold text-white tabular-nums">--:--</p>
+      </div>
+    </div>
+
+    <div class="mb-8">
+      <button id="btnAbsen" class="checkin-btn w-full py-6 rounded-3xl font-display font-extrabold text-lg sm:text-xl text-white">
+        <span class="relative z-10 flex items-center justify-center gap-3"><i class="fa-solid fa-fingerprint text-2xl"></i><span>ABSEN HARI INI</span></span>
+        <div class="btn-shine"></div>
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="rounded-3xl p-5 bg-white/5 border border-white/10">
+        <h3 class="font-display font-bold text-white mb-4"><i class="fa-solid fa-chart-simple text-yellow-400 mr-2"></i>Statistik Bulan Ini</h3>
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="stat-card rounded-xl p-3 bg-gradient-to-br from-blue-500/25 to-blue-700/10 border border-blue-400/25"><p id="statHadirK" class="text-2xl font-display font-bold text-white">0</p><p class="text-[10px] font-bold text-blue-300 mt-0.5 tracking-wider">HADIR</p></div>
+          <div class="stat-card rounded-xl p-3 bg-gradient-to-br from-yellow-500/25 to-yellow-700/10 border border-yellow-400/25"><p id="statIzinK" class="text-2xl font-display font-bold text-white">0</p><p class="text-[10px] font-bold text-yellow-300 mt-0.5 tracking-wider">IZIN</p></div>
+          <div class="stat-card rounded-xl p-3 bg-gradient-to-br from-orange-500/25 to-orange-700/10 border border-orange-400/25"><p id="statSakitK" class="text-2xl font-display font-bold text-white">0</p><p class="text-[10px] font-bold text-orange-300 mt-0.5 tracking-wider">SAKIT</p></div>
+          <div class="stat-card rounded-xl p-3 bg-gradient-to-br from-green-500/25 to-green-700/10 border border-green-400/25"><p id="statRateK" class="text-2xl font-display font-bold text-white">0%</p><p class="text-[10px] font-bold text-green-300 mt-0.5 tracking-wider">RATE</p></div>
+        </div>
+        <div class="h-[140px]"><canvas id="chart7d"></canvas></div>
+      </div>
+      <div class="rounded-3xl p-5 bg-white/5 border border-white/10">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-display font-bold text-white"><i class="fa-solid fa-clock-rotate-left text-yellow-400 mr-2"></i>Riwayat Saya</h3>
+          <span class="text-[10px] px-2 py-1 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-400/30 font-bold">SCROLL ↓</span>
+        </div>
+        <div id="riwayatSaya" class="space-y-2 scroll-area"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ============ MODAL PILIH STATUS ============ -->
+<div id="modalStatus" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-md p-6 shadow-2xl fade-in">
+    <div class="flex items-center justify-between mb-1">
+      <h3 class="font-display font-bold text-lg">Pilih Status Kehadiran</h3>
+      <button onclick="closeModalStatus()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Silakan pilih status Anda hari ini</p>
+    <div class="grid grid-cols-3 gap-3 mb-4">
+      <button onclick="selectStatus('hadir')" id="optHadir" class="status-opt p-4 rounded-xl border-2 text-center"><i class="fa-solid fa-building text-2xl mb-2 block"></i><span class="text-xs font-bold block">HADIR</span></button>
+      <button onclick="selectStatus('izin')" id="optIzin" class="status-opt p-4 rounded-xl border-2 text-center"><i class="fa-solid fa-file-lines text-2xl mb-2 block"></i><span class="text-xs font-bold block">IZIN</span></button>
+      <button onclick="selectStatus('sakit')" id="optSakit" class="status-opt p-4 rounded-xl border-2 text-center"><i class="fa-solid fa-bed text-2xl mb-2 block"></i><span class="text-xs font-bold block">SAKIT</span></button>
+    </div>
+    <div id="keteranganWrap" class="hidden mb-4">
+      <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">KETERANGAN <span class="font-normal text-slate-400">(opsional)</span></label>
+      <textarea id="keteranganInput" rows="2" placeholder="Contoh: keperluan keluarga / demam" class="w-full px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none focus:ring-2 focus:ring-blue-500 text-sm"></textarea>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="closeModalStatus()" class="flex-1 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 font-semibold text-sm hover:bg-slate-200 dark:hover:bg-slate-600 transition">Batal</button>
+      <button id="btnConfirmStatus" onclick="confirmStatus()" disabled class="flex-1 py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-blue-800 text-white font-semibold text-sm hover:shadow-lg transition disabled:opacity-40 disabled:cursor-not-allowed">Konfirmasi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL KAMERA ============ -->
+<div id="modalCamera" class="hidden fixed inset-0 z-[60] bg-black flex items-center justify-center p-0 sm:p-4">
+  <div class="w-full h-full sm:w-auto sm:h-auto sm:max-w-2xl flex flex-col">
+    <div class="p-4 flex items-center justify-between text-white">
+      <div class="flex items-center gap-2">
+        <div class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
+        <span class="text-sm font-bold">KAMERA</span>
+      </div>
+      <button onclick="closeCamera()" class="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+    <div class="flex-1 sm:flex-initial relative bg-black rounded-none sm:rounded-2xl overflow-hidden">
+      <div class="camera-frame aspect-video relative">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <canvas id="cameraCanvas" class="hidden"></canvas>
+        <div id="cameraLoading" class="absolute inset-0 bg-black/70 flex items-center justify-center">
+          <div class="text-center text-white">
+            <i class="fa-solid fa-spinner fa-spin text-3xl mb-2"></i>
+            <p class="text-sm">Memuat kamera...</p>
+          </div>
+        </div>
+        <div id="cameraError" class="hidden absolute inset-0 bg-black/80 flex items-center justify-center p-4">
+          <div class="text-center text-white max-w-sm">
+            <i class="fa-solid fa-video-slash text-4xl mb-3 text-red-400"></i>
+            <p class="text-sm mb-2" id="cameraErrMsg">Kamera tidak bisa diakses</p>
+            <p class="text-xs text-slate-400 mb-3">Pastikan Anda mengizinkan akses kamera. Jika tidak tersedia, gunakan upload foto.</p>
+            <button onclick="closeCamera()" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold">Tutup</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="p-5 flex items-center justify-center gap-4 sm:gap-8">
+      <button onclick="switchCamera()" id="btnSwitchCam" class="w-14 h-14 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition" title="Ganti Kamera">
+        <i class="fa-solid fa-camera-rotate text-xl"></i>
+      </button>
+      <button onclick="capturePhoto()" id="btnCapture" class="w-20 h-20 rounded-full bg-white flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition ring-4 ring-white/30">
+        <div class="w-16 h-16 rounded-full border-4 border-blue-600"></div>
+      </button>
+      <button onclick="closeCamera()" class="w-14 h-14 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition" title="Batal">
+        <i class="fa-solid fa-xmark text-xl"></i>
+      </button>
+    </div>
+    <div class="pb-5 text-center">
+      <p id="cameraStatus" class="text-xs text-slate-400">Klik tombol putih untuk mengambil foto</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL EDIT PROFIL ============ -->
+<div id="modalEditProfil" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-md p-6 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="font-display font-bold text-lg">Edit Profil</h3>
+      <button onclick="closeEditProfil()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="space-y-4">
+      <div class="text-center">
+        <div class="relative inline-block">
+          <div id="editAvatarPreview" class="w-24 h-24 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center text-white font-display font-bold text-3xl mx-auto overflow-hidden ring-4 ring-yellow-400/30"></div>
+          <button onclick="openCamera('profile')" class="absolute -bottom-1 -right-1 w-9 h-9 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-lg border-2 border-white/20" title="Ambil Foto">
+            <i class="fa-solid fa-camera text-xs"></i>
+          </button>
+        </div>
+        <input type="file" id="editFotoInput" accept="image/*" onchange="previewEditFoto(event)" class="hidden">
+        <div class="flex justify-center gap-3 mt-2">
+          <button onclick="document.getElementById('editFotoInput').click()" class="text-xs text-blue-500 font-semibold hover:underline"><i class="fa-solid fa-upload mr-1"></i>Upload</button>
+          <button onclick="hapusEditFoto()" class="text-xs text-red-500 font-semibold hover:underline"><i class="fa-solid fa-trash mr-1"></i>Hapus</button>
+        </div>
+      </div>
+      <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">NAMA</label><input type="text" id="editNama" class="w-full px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none focus:ring-2 focus:ring-blue-500 text-sm"></div>
+      <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">JABATAN</label><input type="text" id="editJabatan" class="w-full px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none focus:ring-2 focus:ring-blue-500 text-sm"></div>
+      <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">DIVISI</label><input type="text" id="editDivisi" class="w-full px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none focus:ring-2 focus:ring-blue-500 text-sm"></div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">PASSWORD BARU <span class="text-slate-400 font-normal">(kosongkan jika tidak diubah)</span></label>
+        <div class="relative">
+          <input type="password" id="editPassword" placeholder="Password baru" class="w-full pl-4 pr-10 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+          <button type="button" onclick="togglePasswordField('editPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-eye"></i></button>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeEditProfil()" class="flex-1 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 font-semibold text-sm hover:bg-slate-200 transition">Batal</button>
+        <button id="btnSaveProfil" onclick="saveProfil()" class="flex-1 py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-blue-800 text-white font-semibold text-sm hover:shadow-lg transition">Simpan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL RANGKUMAN ============ -->
+<div id="modalRangkuman" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl fade-in">
+    <div class="p-5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between flex-shrink-0">
+      <div>
+        <h3 class="font-display font-bold text-lg"><i class="fa-solid fa-file-lines text-blue-600 dark:text-blue-400 mr-2"></i>Rangkuman Laporan Absensi</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Pilih periode lalu cetak atau unduh PDF</p>
+      </div>
+      <button onclick="closeRangkuman()" class="w-9 h-9 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex-shrink-0">
+      <div class="flex gap-2 mb-3 bg-slate-100 dark:bg-slate-700/50 p-1 rounded-xl w-fit">
+        <button onclick="setRangkumanMode('bulanan')" id="rmBulanan" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white dark:bg-slate-800 shadow-sm">Bulanan</button>
+        <button onclick="setRangkumanMode('tahunan')" id="rmTahunan" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-500">Tahunan</button>
+        <button onclick="setRangkumanMode('custom')" id="rmCustom" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-500">Rentang Tanggal</button>
+      </div>
+      <div class="flex flex-wrap gap-2 items-center">
+        <div id="rmWrapBulan" class="flex gap-2">
+          <select id="rmBulan" onchange="renderRangkuman()" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none text-sm font-medium">
+            <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option><option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option><option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12" selected>Desember</option>
+          </select>
+        </div>
+        <div id="rmWrapTahun">
+          <select id="rmTahun" onchange="renderRangkuman()" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none text-sm font-medium">
+            <option value="2025" selected>2025</option><option value="2024">2024</option><option value="2023">2023</option>
+          </select>
+        </div>
+        <div id="rmWrapCustom" class="hidden gap-2 flex items-center">
+          <input type="date" id="rmDari" onchange="renderRangkuman()" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none text-sm">
+          <span class="text-slate-400">s/d</span>
+          <input type="date" id="rmSampai" onchange="renderRangkuman()" class="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none text-sm">
+        </div>
+      </div>
+    </div>
+    <div id="rangkumanPreview" class="p-6 overflow-y-auto flex-1 bg-slate-50 dark:bg-slate-900/50"></div>
+    <div class="p-4 border-t border-slate-200 dark:border-slate-700 flex flex-wrap gap-2 justify-end flex-shrink-0">
+      <button onclick="printRangkuman()" class="px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm hover:bg-slate-200 dark:hover:bg-slate-600 transition"><i class="fa-solid fa-print mr-1"></i>Print</button>
+      <button onclick="downloadPDFRangkuman()" class="px-4 py-2.5 rounded-lg bg-red-600 text-white font-semibold text-sm hover:bg-red-700 transition"><i class="fa-solid fa-file-pdf mr-1"></i>Download PDF</button>
+      <button onclick="closeRangkuman()" class="px-4 py-2.5 rounded-lg bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 transition">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL LIHAT PASSWORD ============ -->
+<div id="modalLihatPass" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl fade-in">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-display font-bold text-lg">Password Karyawan</h3>
+      <button onclick="closeLihatPass()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <p class="text-xs text-slate-500 mb-1">Nama:</p>
+    <p id="lihatPassNama" class="font-semibold mb-4"></p>
+    <p class="text-xs text-slate-500 mb-1">Password:</p>
+    <div class="flex items-center gap-2 mb-4">
+      <div id="lihatPassValue" class="flex-1 px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-700 font-mono text-sm">••••••</div>
+      <button onclick="toggleLihatPass()" class="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-200 transition"><i id="lihatPassIcon" class="fa-solid fa-eye"></i></button>
+    </div>
+    <button onclick="closeLihatPass()" class="w-full py-2.5 rounded-lg bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 transition">Tutup</button>
+  </div>
+</div>
+
+<!-- ============ DASHBOARD ADMIN ============ -->
+<div id="adminPage" class="hidden min-h-screen">
+  <header class="glass sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl overflow-hidden shadow-lg shadow-blue-900/30 bg-white ring-2 ring-blue-900/10">
+          <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjBz2OfbFnOBtqYgUelV2ehatIKLAL0M-FirBINPJMKY-t1NtwoKG5xOxBr6PPy5X_qn1Cf1eP2AaMtFd6BAPeT1FjGH6l4V5qVWco744r5eVGqAKwaos-E0EFF-sUp4LhBb8KetrGIiZLWln8bVDL5ZTdkLmcyKwHFTw7JfAxcO6l8htRyP_D6w45Ojkgc/s1600/pt-trimatra-liguna-629.jpg" alt="Logo" class="w-full h-full object-contain p-0.5">
+        </div>
+        <div><h1 class="font-display font-bold leading-tight text-sm">ADMIN PANEL</h1><p class="text-[10px] text-slate-500">PT Trimatra Iiguna</p></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleDark()" class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:scale-105 transition"><i class="fa-solid fa-moon dark:hidden"></i><i class="fa-solid fa-sun hidden dark:inline text-yellow-500"></i></button>
+        <button onclick="logout()" class="px-4 py-2.5 rounded-lg bg-red-500 hover:bg-red-600 text-white text-xs font-semibold transition"><i class="fa-solid fa-sign-out-alt mr-1"></i>Logout</button>
+      </div>
+    </div>
+  </header>
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700 card-hover"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center"><i class="fa-solid fa-users text-[#0F4C81] dark:text-blue-400"></i></div><div><p id="statTotal" class="text-2xl font-display font-bold">0</p><p class="text-xs text-slate-500">Total Karyawan</p></div></div></div>
+      <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700 card-hover"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center"><i class="fa-solid fa-user-check text-green-600"></i></div><div><p id="statHadir" class="text-2xl font-display font-bold">0</p><p class="text-xs text-slate-500">Hadir Hari Ini</p></div></div></div>
+      <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700 card-hover"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center"><i class="fa-solid fa-file-lines text-yellow-600"></i></div><div><p id="statIzin" class="text-2xl font-display font-bold">0</p><p class="text-xs text-slate-500">Izin + Sakit</p></div></div></div>
+      <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700 card-hover"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center"><i class="fa-solid fa-percent text-purple-600"></i></div><div><p id="statRate" class="text-2xl font-display font-bold">0%</p><p class="text-xs text-slate-500">Kehadiran</p></div></div></div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 mb-6">
+      <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between flex-wrap gap-3">
+        <h3 class="font-display font-bold text-lg"><i class="fa-solid fa-users text-[#0F4C81] dark:text-blue-400 mr-2"></i>Kelola Karyawan</h3>
+        <button onclick="openModal()" class="px-4 py-2.5 rounded-lg bg-gradient-to-r from-[#0F4C81] to-[#0a3559] text-white text-sm font-semibold hover:shadow-lg transition"><i class="fa-solid fa-plus mr-1"></i>Tambah Karyawan</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead><tr class="text-left text-xs text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/30">
+            <th class="px-4 py-3 font-bold">NAMA</th><th class="px-4 py-3 font-bold">USERNAME</th><th class="px-4 py-3 font-bold">NIK</th><th class="px-4 py-3 font-bold">DIVISI</th><th class="px-4 py-3 font-bold">JABATAN</th><th class="px-4 py-3 font-bold">STATUS</th><th class="px-4 py-3 font-bold text-right">AKSI</th>
+          </tr></thead>
+          <tbody id="adminTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+      <div class="p-5 border-b border-slate-100 dark:border-slate-700">
+        <h3 class="font-display font-bold text-lg mb-4"><i class="fa-solid fa-file-lines text-[#0F4C81] dark:text-blue-400 mr-2"></i>Laporan Absensi Per Karyawan</h3>
+        <div class="flex gap-2 mb-4 bg-slate-100 dark:bg-slate-700/50 p-1 rounded-xl w-fit">
+          <button onclick="setMode('bulanan')" id="tabBulanan" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition bg-white dark:bg-slate-800 shadow-sm">📅 Bulanan</button>
+          <button onclick="setMode('tahunan')" id="tabTahunan" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-500">📆 Tahunan</button>
+        </div>
+        <div class="flex flex-wrap gap-2 items-center">
+          <select id="filterKaryawan" onchange="renderLaporanDetail()" class="px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none text-sm font-medium min-w-[200px]"></select>
+          <select id="filterBulan" onchange="renderLaporanDetail()" class="px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none text-sm font-medium">
+            <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option><option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option><option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12" selected>Desember</option>
+          </select>
+          <select id="filterTahun" onchange="renderLaporanDetail()" class="px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none text-sm font-medium">
+            <option value="2025" selected>2025</option><option value="2024">2024</option><option value="2023">2023</option>
+          </select>
+          <button onclick="exportLaporan()" class="px-4 py-2.5 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700 transition"><i class="fa-solid fa-file-excel mr-1"></i>Export Excel</button>
+        </div>
+      </div>
+      <div class="p-5" id="laporanDetail"></div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL KARYAWAN (Admin) -->
+<div id="modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-md p-6 fade-in shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-5">
+      <h3 id="modalTitle" class="font-display font-bold text-lg">Tambah Karyawan</h3>
+      <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="space-y-3">
+      <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">NAMA LENGKAP</label><input type="text" id="inpNama" oninput="autoUsername()" class="w-full px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none focus:ring-2 focus:ring-[#0F4C81] text-sm"></div>
+      <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">USERNAME</label><input type="text" id="inpUser" class="w-full px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none focus:ring-2 focus:ring-[#0F4C81] text-sm font-mono"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">NIK</label><input type="text" id="inpNik" class="w-full px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none focus:ring-2 focus:ring-[#0F4C81] text-sm"></div>
+        <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">DIVISI</label><input type="text" id="inpDivisi" class="w-full px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none focus:ring-2 focus:ring-[#0F4C81] text-sm"></div>
+      </div>
+      <div><label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">JABATAN</label><input type="text" id="inpJabatan" class="w-full px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none focus:ring-2 focus:ring-[#0F4C81] text-sm"></div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-1 block">PASSWORD <span id="passHint" class="text-[10px] font-normal text-slate-400"></span></label>
+        <div class="relative">
+          <input type="text" id="inpPass" placeholder="Untuk login karyawan" class="w-full pl-4 pr-10 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 outline-none focus:ring-2 focus:ring-[#0F4C81] text-sm">
+          <button type="button" onclick="togglePasswordField('inpPass', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-eye"></i></button>
+        </div>
+        <p id="currentPassInfo" class="hidden text-[10px] text-slate-400 mt-1"></p>
+      </div>
+      <div class="flex gap-2 pt-3">
+        <button onclick="closeModal()" class="flex-1 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-700 font-semibold text-sm hover:bg-slate-200 transition">Batal</button>
+        <button onclick="saveKaryawan()" class="flex-1 py-2.5 rounded-lg bg-gradient-to-r from-[#0F4C81] to-[#0a3559] text-white font-semibold text-sm hover:shadow-lg transition">Simpan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ DARK MODE ============
+if (localStorage.getItem('theme')==='dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+  document.documentElement.classList.add('dark');
+}
+function toggleDark(){
+  document.documentElement.classList.toggle('dark');
+  localStorage.setItem('theme', document.documentElement.classList.contains('dark')?'dark':'light');
+  if (document.getElementById('karyawanPage') && !document.getElementById('karyawanPage').classList.contains('hidden')) initChart();
+}
+
+// ============ PASSWORD HASHING + ENCRYPTION ============
+const ENC_KEY = 'trimatra26-enc';
+function generateSalt(){ const arr = new Uint8Array(16); crypto.getRandomValues(arr); return Array.from(arr).map(b => b.toString(16).padStart(2,'0')).join(''); }
+async function hashPassword(pw, salt){
+  const input = (salt||'') + '::trimatra::' + pw;
+  try {
+    const buf = new TextEncoder().encode(input);
+    const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2,'0')).join('');
+  } catch(e){
+    let h = 0; for (let i = 0; i < input.length; i++){ h = ((h << 5) - h) + input.charCodeAt(i); h |= 0; }
+    return 'fb_' + Math.abs(h).toString(16);
+  }
+}
+function encPass(pw){
+  try {
+    let out = '';
+    for (let i = 0; i < pw.length; i++) out += String.fromCharCode(pw.charCodeAt(i) ^ ENC_KEY.charCodeAt(i % ENC_KEY.length));
+    return btoa(unescape(encodeURIComponent(out)));
+  } catch(e){ return ''; }
+}
+function decPass(enc){
+  try {
+    const raw = decodeURIComponent(escape(atob(enc)));
+    let out = '';
+    for (let i = 0; i < raw.length; i++) out += String.fromCharCode(raw.charCodeAt(i) ^ ENC_KEY.charCodeAt(i % ENC_KEY.length));
+    return out;
+  } catch(e){ return ''; }
+}
+
+// ============ DATA ============
+let karyawan = JSON.parse(localStorage.getItem('karyawan') || 'null') || [
+  { id:1, nama:'Budi Santoso', username:'budi26', nik:'TRM-001', divisi:'IT', jabatan:'Staff IT' },
+  { id:2, nama:'Siti Aminah', username:'siti26', nik:'TRM-002', divisi:'HR', jabatan:'Manager HR' },
+  { id:3, nama:'Andi Wijaya', username:'andi26', nik:'TRM-003', divisi:'Finance', jabatan:'Staff Finance' },
+  { id:4, nama:'Dewi Lestari', username:'dewi26', nik:'TRM-004', divisi:'Marketing', jabatan:'Marketing' },
+];
+let absensi = JSON.parse(localStorage.getItem('absensi') || '{}');
+let currentUser = null, currentKaryawan = null, editId = null, pendingFoto = null, chartInstance = null, modeLaporan = 'bulanan', selectedStatus = null;
+let editFotoPending = null, editFotoRemoved = false;
+let rangkumanMode = 'bulanan', rangkumanData = null, lihatPassData = null, lihatPassVisible = false;
+let cameraStream = null, cameraTarget = null, facingMode = 'user';
+
+function saveData(){ localStorage.setItem('karyawan', JSON.stringify(karyawan)); localStorage.setItem('absensi', JSON.stringify(absensi)); }
+function todayKey(){ return new Date().toISOString().split('T')[0]; }
+function getInitials(n){ return n.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase(); }
+function updateDate(){
+  const now = new Date();
+  const opsi = { weekday:'long', day:'numeric', month:'long', year:'numeric' };
+  const el = document.getElementById('dateNow'); if (el) el.textContent = now.toLocaleDateString('id-ID', opsi);
+  const elS = document.getElementById('dateShort'); if (elS) elS.textContent = now.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
+}
+function updateLiveClock(){
+  const now = new Date();
+  const time = now.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  const el = document.getElementById('bigClock'); if (el) el.textContent = time;
+  const el2 = document.getElementById('liveClock'); if (el2) el2.textContent = time;
+}
+updateDate(); updateLiveClock();
+setInterval(updateLiveClock, 1000);
+setInterval(updateDate, 60000);
+
+// Migrasi password lama
+(async function migratePasswords(){
+  let changed = false;
+  for (const k of karyawan){
+    if (!k.passwordHash){ k.salt = k.salt || generateSalt(); const pw = k.password || k.username; k.passwordHash = await hashPassword(pw, k.salt); k.passwordEnc = encPass(pw); delete k.password; changed = true; }
+    else if (!k.salt){ k.salt = generateSalt(); changed = true; }
+  }
+  if (changed) saveData();
+})();
+
+function togglePasswordField(id, btn){
+  const inp = document.getElementById(id);
+  const icon = btn.querySelector('i');
+  if (inp.type === 'password'){ inp.type = 'text'; icon.className = 'fa-solid fa-eye-slash'; }
+  else { inp.type = 'password'; icon.className = 'fa-solid fa-eye'; }
+}
+
+// ============ CAMERA ============
+async function openCamera(target){
+  cameraTarget = target;
+  facingMode = 'user';
+  const modal = document.getElementById('modalCamera');
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  const loading = document.getElementById('cameraLoading');
+  const errBox = document.getElementById('cameraError');
+  loading.classList.remove('hidden');
+  errBox.classList.add('hidden');
+  try {
+    if (cameraStream) cameraStream.getTracks().forEach(t => t.stop());
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      throw new Error('Browser tidak mendukung kamera. Gunakan upload file.');
+    }
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    const video = document.getElementById('cameraVideo');
+    video.srcObject = cameraStream;
+    video.classList.toggle('rear', facingMode === 'environment');
+    await video.play();
+    loading.classList.add('hidden');
+    document.getElementById('cameraStatus').textContent = 'Klik tombol putih untuk mengambil foto';
+  } catch (err){
+    loading.classList.add('hidden');
+    errBox.classList.remove('hidden');
+    document.getElementById('cameraErrMsg').textContent = 'Kamera tidak bisa diakses: ' + (err.message || 'Izin ditolak');
+    console.error('Camera error:', err);
+  }
+}
+function closeCamera(){
+  if (cameraStream){ cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+  document.getElementById('modalCamera').classList.add('hidden');
+  document.body.style.overflow = '';
+  cameraTarget = null;
+}
+async function switchCamera(){
+  facingMode = facingMode === 'user' ? 'environment' : 'user';
+  await openCamera(cameraTarget);
+}
+function capturePhoto(){
+  const video = document.getElementById('cameraVideo');
+  const canvas = document.getElementById('cameraCanvas');
+  if (!video.videoWidth || !video.videoHeight) return showToast('⚠️ Kamera belum siap', 'info');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  if (facingMode === 'user'){ ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const dataURL = canvas.toDataURL('image/jpeg', 0.7);
+  if (cameraTarget === 'attendance'){
+    pendingFoto = dataURL;
+    const pb = document.getElementById('previewBox');
+    pb.innerHTML = `<img src="${dataURL}" class="w-full h-full object-cover rounded-2xl">`;
+    pb.classList.remove('border-dashed');
+    document.getElementById('btnHapusFoto').classList.remove('hidden');
+    showToast('📸 Foto berhasil diambil', 'success');
+  } else if (cameraTarget === 'profile'){
+    editFotoPending = dataURL;
+    editFotoRemoved = false;
+    document.getElementById('editAvatarPreview').innerHTML = `<img src="${dataURL}" class="w-full h-full object-cover">`;
+    showToast('📸 Foto profil terambil, jangan lupa simpan', 'success');
+  }
+  closeCamera();
+}
+
+// ============ AUTH ============
+function switchAuthTab(tab){
+  const tM = document.getElementById('tabMasuk'), tD = document.getElementById('tabDaftar');
+  const fM = document.getElementById('formMasuk'), fD = document.getElementById('formDaftar');
+  if (tab === 'masuk'){
+    tM.className = 'flex-1 py-2.5 rounded-lg font-semibold text-sm transition bg-white dark:bg-slate-800 shadow-sm';
+    tD.className = 'flex-1 py-2.5 rounded-lg font-semibold text-sm transition text-slate-500';
+    fM.classList.remove('hidden'); fD.classList.add('hidden');
+    document.getElementById('loginError').classList.add('hidden');
+  } else {
+    tD.className = 'flex-1 py-2.5 rounded-lg font-semibold text-sm transition bg-white dark:bg-slate-800 shadow-sm';
+    tM.className = 'flex-1 py-2.5 rounded-lg font-semibold text-sm transition text-slate-500';
+    fD.classList.remove('hidden'); fM.classList.add('hidden');
+    document.getElementById('regError').classList.add('hidden');
+  }
+}
+
+async function doLogin(){
+  const user = document.getElementById('loginUser').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginError');
+  if (!user || !pass){ err.textContent='❌ Isi username dan password'; err.classList.remove('hidden'); return; }
+  
+  if (user === 'admin26' && pass === 'admin26'){
+    currentUser = { role:'admin' };
+    document.getElementById('loginPage').classList.add('hidden');
+    document.getElementById('adminPage').classList.remove('hidden');
+    renderAdmin(); return;
+  }
+  
+  const k = karyawan.find(x => x.username.toLowerCase() === user);
+  if (k){
+    let valid = false;
+    if (k.passwordHash){ valid = (await hashPassword(pass, k.salt)) === k.passwordHash; }
+    if (valid){
+      currentUser = { role:'karyawan', data:k };
+      currentKaryawan = k;
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('karyawanPage').classList.remove('hidden');
+      initKaryawanPage(); return;
+    }
+  }
+  err.textContent = '❌ Username atau password salah!';
+  err.classList.remove('hidden');
+}
+
+function suggestUsername(){
+  const nama = document.getElementById('regNama').value.trim();
+  const userInput = document.getElementById('regUsername');
+  if (userInput.dataset.manual) return;
+  if (!nama){ userInput.value = ''; return; }
+  const base = nama.split(' ')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!base) return;
+  let u = base, n = 1;
+  while (karyawan.find(x => x.username.toLowerCase() === u) || u === 'admin26'){ n++; u = base + n; }
+  userInput.value = u;
+}
+
+async function doRegister(){
+  const nama = document.getElementById('regNama').value.trim();
+  const username = document.getElementById('regUsername').value.trim().toLowerCase();
+  const jabatan = document.getElementById('regJabatan').value.trim();
+  const divisi = document.getElementById('regDivisi').value.trim();
+  const pass = document.getElementById('regPass').value;
+  const pass2 = document.getElementById('regPass2').value;
+  const err = document.getElementById('regError');
+  const showErr = (msg) => { err.textContent = '❌ ' + msg; err.classList.remove('hidden'); };
+  if (!nama || !username || !jabatan || !divisi || !pass || !pass2) return showErr('Lengkapi semua data');
+  if (nama.length < 3) return showErr('Nama minimal 3 karakter');
+  if (username.length < 3) return showErr('Username minimal 3 karakter');
+  if (!/^[a-z0-9_]+$/.test(username)) return showErr('Username hanya huruf, angka, underscore');
+  if (pass.length < 4) return showErr('Password minimal 4 karakter');
+  if (pass !== pass2) return showErr('Konfirmasi password tidak cocok');
+  if (username === 'admin26') return showErr('Username tidak tersedia');
+  if (karyawan.find(x => x.username.toLowerCase() === username)) return showErr('Username sudah dipakai');
+  
+  const salt = generateSalt();
+  const passwordHash = await hashPassword(pass, salt);
+  const passwordEnc = encPass(pass);
+  const newId = Math.max(0, ...karyawan.map(x => x.id)) + 1;
+  const nik = 'TRM-' + String(newId).padStart(3, '0');
+  karyawan.push({ id:newId, nama, username, passwordHash, passwordEnc, salt, nik, divisi, jabatan, foto: null });
+  saveData();
+  err.classList.add('hidden');
+  showToast('✅ Pendaftaran berhasil! Silakan masuk.', 'success');
+  document.getElementById('loginUser').value = username;
+  document.getElementById('loginPass').value = '';
+  ['regNama','regUsername','regJabatan','regDivisi','regPass','regPass2'].forEach(x => document.getElementById(x).value = '');
+  document.getElementById('regUsername').dataset.manual = '';
+  switchAuthTab('masuk');
+}
+
+// ============ KARYAWAN PAGE ============
+function initKaryawanPage(){
+  const k = currentKaryawan;
+  const init = getInitials(k.nama);
+  const avatarEl = document.getElementById('kAvatar');
+  const bigAvatarEl = document.getElementById('bigAvatar');
+  if (k.foto){
+    avatarEl.innerHTML = `<img src="${k.foto}" class="w-full h-full object-cover">`;
+    bigAvatarEl.innerHTML = `<img src="${k.foto}" class="w-full h-full object-cover">`;
+  } else {
+    avatarEl.textContent = init;
+    bigAvatarEl.textContent = init;
+  }
+  document.getElementById('kName').textContent = k.nama;
+  document.getElementById('kRole').textContent = k.jabatan;
+  document.getElementById('greetName').textContent = k.nama.split(' ')[0];
+  document.getElementById('profileName').textContent = k.nama;
+  document.getElementById('profileRole').textContent = `${k.jabatan} · ${k.divisi}`;
+  document.getElementById('profileNik').textContent = k.nik;
+  pendingFoto = null; hapusFoto();
+  refreshStatus(); renderStatsKaryawan(); renderRiwayat();
+  setTimeout(initChart, 100);
+}
+
+function refreshStatus(){
+  if (!currentKaryawan) return;
+  const rec = absensi[todayKey()]?.[currentKaryawan.id];
+  const jm = document.getElementById('jamMasuk'), jk = document.getElementById('jamKeluar'), btn = document.getElementById('btnAbsen');
+  btn.classList.remove('is-done','is-out','is-izin','is-sakit');
+  btn.disabled = false;
+
+  if (rec?.status === 'izin'){
+    jm.textContent = 'IZIN'; jm.className = 'text-3xl font-display font-extrabold text-yellow-400 tracking-wide';
+    jk.textContent = '—'; jk.className = 'text-4xl font-display font-extrabold text-slate-500 tabular-nums';
+  } else if (rec?.status === 'sakit'){
+    jm.textContent = 'SAKIT'; jm.className = 'text-3xl font-display font-extrabold text-orange-400 tracking-wide';
+    jk.textContent = '—'; jk.className = 'text-4xl font-display font-extrabold text-slate-500 tabular-nums';
+  } else {
+    jm.textContent = rec?.masuk || '--:--'; jm.className = 'text-4xl font-display font-extrabold text-white tabular-nums';
+    jk.textContent = rec?.keluar || '--:--'; jk.className = 'text-4xl font-display font-extrabold text-white tabular-nums';
+  }
+
+  if (!rec || !rec.status){
+    btn.innerHTML = `<span class="relative z-10 flex items-center justify-center gap-3"><i class="fa-solid fa-fingerprint text-2xl"></i><span>ABSEN HARI INI</span></span><div class="btn-shine"></div>`;
+    btn.onclick = openStatusModal;
+  } else if (rec.status === 'hadir' && rec.masuk && !rec.keluar){
+    btn.innerHTML = `<span class="relative z-10 flex items-center justify-center gap-3"><i class="fa-solid fa-right-from-bracket text-2xl"></i><span>ABSEN KELUAR</span></span><div class="btn-shine"></div>`;
+    btn.classList.add('is-out'); btn.onclick = doCheckout;
+  } else if (rec.status === 'hadir' && rec.masuk && rec.keluar){
+    btn.innerHTML = `<span class="relative z-10 flex items-center justify-center gap-3"><i class="fa-solid fa-circle-check text-2xl"></i><span>ABSENSI SELESAI ✓</span></span>`;
+    btn.classList.add('is-done'); btn.disabled = true;
+  } else if (rec.status === 'izin'){
+    btn.innerHTML = `<span class="relative z-10 flex items-center justify-center gap-3"><i class="fa-solid fa-file-lines text-2xl"></i><span>IZIN TERCATAT HARI INI</span></span>`;
+    btn.classList.add('is-izin'); btn.disabled = true;
+  } else if (rec.status === 'sakit'){
+    btn.innerHTML = `<span class="relative z-10 flex items-center justify-center gap-3"><i class="fa-solid fa-bed text-2xl"></i><span>SAKIT TERCATAT HARI INI</span></span>`;
+    btn.classList.add('is-sakit'); btn.disabled = true;
+  }
+}
+
+function openStatusModal(){
+  selectedStatus = null;
+  ['optHadir','optIzin','optSakit'].forEach(id => document.getElementById(id).classList.remove('selected'));
+  document.getElementById('keteranganWrap').classList.add('hidden');
+  document.getElementById('keteranganInput').value = '';
+  document.getElementById('btnConfirmStatus').disabled = true;
+  document.getElementById('modalStatus').classList.remove('hidden');
+}
+function closeModalStatus(){ document.getElementById('modalStatus').classList.add('hidden'); }
+function selectStatus(status){
+  selectedStatus = status;
+  ['optHadir','optIzin','optSakit'].forEach(id => document.getElementById(id).classList.remove('selected'));
+  const map = { hadir:'optHadir', izin:'optIzin', sakit:'optSakit' };
+  document.getElementById(map[status]).classList.add('selected');
+  if (status === 'izin' || status === 'sakit') document.getElementById('keteranganWrap').classList.remove('hidden');
+  else document.getElementById('keteranganWrap').classList.add('hidden');
+  document.getElementById('btnConfirmStatus').disabled = false;
+}
+function confirmStatus(){
+  if (!selectedStatus || !currentKaryawan) return;
+  const key = todayKey();
+  if (!absensi[key]) absensi[key] = {};
+  const now = new Date().toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+  absensi[key][currentKaryawan.id] = {
+    status: selectedStatus,
+    masuk: selectedStatus === 'hadir' ? now : null,
+    keluar: null,
+    keterangan: (selectedStatus !== 'hadir') ? (document.getElementById('keteranganInput').value.trim() || (selectedStatus === 'izin' ? 'Izin' : 'Sakit')) : null,
+    foto: pendingFoto || null
+  };
+  saveData();
+  const label = { hadir:'Hadir', izin:'Izin', sakit:'Sakit' }[selectedStatus];
+  showToast(`✅ ${label} tercatat — ${now}`, 'success');
+  pendingFoto = null; hapusFoto();
+  closeModalStatus();
+  refreshStatus(); renderStatsKaryawan(); renderRiwayat(); initChart();
+}
+function doCheckout(){
+  if (!currentKaryawan) return;
+  const key = todayKey();
+  const rec = absensi[key]?.[currentKaryawan.id];
+  if (!rec || !rec.masuk || rec.keluar) return;
+  rec.keluar = new Date().toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+  saveData();
+  showToast(`👋 Absen keluar berhasil — ${rec.keluar}`, 'success');
+  refreshStatus(); renderStatsKaryawan(); renderRiwayat(); initChart();
+}
+
+function previewFoto(e){
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    pendingFoto = ev.target.result;
+    document.getElementById('previewBox').innerHTML = `<img src="${pendingFoto}" class="w-full h-full object-cover rounded-2xl">`;
+    document.getElementById('previewBox').classList.remove('border-dashed');
+    document.getElementById('btnHapusFoto').classList.remove('hidden');
+    showToast('📸 Foto terupload', 'success');
+  };
+  reader.readAsDataURL(file);
+}
+function hapusFoto(){
+  pendingFoto = null;
+  const fi = document.getElementById('fotoInput'); if (fi) fi.value = '';
+  const pb = document.getElementById('previewBox');
+  if (pb){
+    pb.classList.add('border-dashed');
+    pb.innerHTML = '<i class="fa-solid fa-camera text-2xl text-blue-300"></i><span class="text-[9px] text-blue-300/70 mt-1 font-semibold">Foto</span>';
+  }
+  const bh = document.getElementById('btnHapusFoto'); if (bh) bh.classList.add('hidden');
+}
+
+function renderStatsKaryawan(){
+  if (!currentKaryawan) return;
+  const id = currentKaryawan.id;
+  const now = new Date(); const bulan = now.getMonth(), tahun = now.getFullYear();
+  let hadir = 0, izin = 0, sakit = 0;
+  Object.entries(absensi).forEach(([tgl, day]) => {
+    const d = new Date(tgl); const r = day[id];
+    if (!r || !r.status) return;
+    if (d.getMonth() !== bulan || d.getFullYear() !== tahun) return;
+    if (r.status === 'hadir') hadir++; else if (r.status === 'izin') izin++; else if (r.status === 'sakit') sakit++;
+  });
+  document.getElementById('statHadirK').textContent = hadir;
+  document.getElementById('statIzinK').textContent = izin;
+  document.getElementById('statSakitK').textContent = sakit;
+  const total = hadir + izin + sakit;
+  document.getElementById('statRateK').textContent = (total > 0 ? Math.round((hadir/total)*100) : 0) + '%';
+}
+
+function renderRiwayat(){
+  if (!currentKaryawan) return;
+  const id = currentKaryawan.id;
+  const entries = Object.entries(absensi).sort((a,b) => b[0].localeCompare(a[0]));
+  const el = document.getElementById('riwayatSaya');
+  const items = entries.map(([tgl, day]) => {
+    const r = day[id]; if (!r || !r.status) return '';
+    const d = new Date(tgl);
+    const fmt = d.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
+    const map = {
+      hadir: { label:'Hadir', color:'#34D399', detail: `${r.masuk||'--:--'} - ${r.keluar||'--:--'}` },
+      izin: { label:'Izin', color:'#FBBF24', detail: r.keterangan || 'Izin' },
+      sakit: { label:'Sakit', color:'#FB923C', detail: r.keterangan || 'Sakit' }
+    };
+    const s = map[r.status];
+    return `<div class="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/10 hover:border-white/20 transition">
+      <div class="flex items-center gap-3">
+        <div class="w-2 h-2 rounded-full" style="background:${s.color}"></div>
+        <div><p class="text-sm font-semibold text-white">${fmt}</p><p class="text-xs text-blue-300/60">${s.detail}</p></div>
+      </div>
+      <span class="text-xs font-bold" style="color:${s.color}">${s.label}</span>
+    </div>`;
+  }).join('');
+  el.innerHTML = items || '<p class="text-center text-sm text-blue-300/50 py-8">Belum ada riwayat</p>';
+}
+
+function initChart(){
+  const ctx = document.getElementById('chart7d');
+  if (!ctx || !currentKaryawan) return;
+  const isDark = document.documentElement.classList.contains('dark');
+  const txtColor = isDark ? '#94a3b8' : '#64748b';
+  const labels = [], data = [], colors = [];
+  const id = currentKaryawan.id;
+  for (let i = 6; i >= 0; i--){
+    const d = new Date(); d.setDate(d.getDate() - i);
+    labels.push(d.toLocaleDateString('id-ID', { weekday:'short' }));
+    const r = absensi[d.toISOString().split('T')[0]]?.[id];
+    if (!r || !r.status){ data.push(0); colors.push('rgba(148,163,184,0.25)'); }
+    else if (r.status === 'hadir'){ data.push(1); colors.push('#34D399'); }
+    else if (r.status === 'izin'){ data.push(1); colors.push('#FBBF24'); }
+    else if (r.status === 'sakit'){ data.push(1); colors.push('#FB923C'); }
+  }
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx, {
+    type:'bar', data:{ labels, datasets:[{ data, backgroundColor:colors, borderRadius:6, barThickness:24 }]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ y:{ display:false, max:1.2 }, x:{ grid:{display:false}, ticks:{color:txtColor, font:{size:10}} } } }
+  });
+}
+
+// ============ EDIT PROFIL ============
+function openEditProfil(){
+  if (!currentKaryawan) return;
+  editFotoPending = null; editFotoRemoved = false;
+  const k = currentKaryawan;
+  const el = document.getElementById('editAvatarPreview');
+  if (k.foto) el.innerHTML = `<img src="${k.foto}" class="w-full h-full object-cover">`;
+  else el.textContent = getInitials(k.nama);
+  document.getElementById('editNama').value = k.nama;
+  document.getElementById('editJabatan').value = k.jabatan;
+  document.getElementById('editDivisi').value = k.divisi;
+  document.getElementById('editPassword').value = '';
+  document.getElementById('modalEditProfil').classList.remove('hidden');
+}
+function closeEditProfil(){ document.getElementById('modalEditProfil').classList.add('hidden'); }
+function previewEditFoto(e){
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    editFotoPending = ev.target.result;
+    editFotoRemoved = false;
+    document.getElementById('editAvatarPreview').innerHTML = `<img src="${editFotoPending}" class="w-full h-full object-cover">`;
+  };
+  reader.readAsDataURL(file);
+}
+function hapusEditFoto(){
+  editFotoPending = null; editFotoRemoved = true;
+  const el = document.getElementById('editAvatarPreview');
+  el.innerHTML = getInitials(currentKaryawan.nama);
+}
+async function saveProfil(){
+  const nama = document.getElementById('editNama').value.trim();
+  const jabatan = document.getElementById('editJabatan').value.trim();
+  const divisi = document.getElementById('editDivisi').value.trim();
+  const newPass = document.getElementById('editPassword').value;
+  if (!nama || !jabatan || !divisi) return showToast('⚠️ Nama, jabatan, divisi wajib', 'info');
+  const k = karyawan.find(x => x.id === currentKaryawan.id);
+  k.nama = nama; k.jabatan = jabatan; k.divisi = divisi;
+  if (editFotoPending) k.foto = editFotoPending;
+  else if (editFotoRemoved) k.foto = null;
+  if (newPass){
+    if (newPass.length < 4) return showToast('⚠️ Password minimal 4 karakter', 'info');
+    k.salt = generateSalt();
+    k.passwordHash = await hashPassword(newPass, k.salt);
+    k.passwordEnc = encPass(newPass);
+  }
+  saveData();
+  currentKaryawan = k;
+  showToast('✅ Profil diupdate', 'success');
+  closeEditProfil();
+  initKaryawanPage();
+}
+
+// ============ RANGKUMAN ============
+function openRangkuman(){
+  if (!currentKaryawan) return;
+  document.getElementById('modalRangkuman').classList.remove('hidden');
+  setRangkumanMode('bulanan');
+}
+function closeRangkuman(){ document.getElementById('modalRangkuman').classList.add('hidden'); }
+function setRangkumanMode(mode){
+  rangkumanMode = mode;
+  const tB = document.getElementById('rmBulanan'), tT = document.getElementById('rmTahunan'), tC = document.getElementById('rmCustom');
+  [tB,tT,tC].forEach(t => t.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-500');
+  document.getElementById('rmWrapBulan').classList.add('hidden');
+  document.getElementById('rmWrapTahun').classList.add('hidden');
+  document.getElementById('rmWrapCustom').classList.add('hidden');
+  document.getElementById('rmWrapCustom').classList.remove('flex');
+  if (mode === 'bulanan'){
+    tB.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white dark:bg-slate-800 shadow-sm';
+    document.getElementById('rmWrapBulan').classList.remove('hidden');
+    document.getElementById('rmWrapTahun').classList.remove('hidden');
+  } else if (mode === 'tahunan'){
+    tT.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white dark:bg-slate-800 shadow-sm';
+    document.getElementById('rmWrapTahun').classList.remove('hidden');
+  } else {
+    tC.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white dark:bg-slate-800 shadow-sm';
+    const cust = document.getElementById('rmWrapCustom');
+    cust.classList.remove('hidden'); cust.classList.add('flex');
+    if (!document.getElementById('rmDari').value){
+      const d = new Date(); d.setDate(d.getDate() - 30);
+      document.getElementById('rmDari').value = d.toISOString().split('T')[0];
+      document.getElementById('rmSampai').value = new Date().toISOString().split('T')[0];
+    }
+  }
+  renderRangkuman();
+}
+
+function getRangkumanData(){
+  const id = currentKaryawan.id;
+  const bulan = parseInt(document.getElementById('rmBulan').value);
+  const tahun = parseInt(document.getElementById('rmTahun').value);
+  let rows = [], hadir = 0, izin = 0, sakit = 0;
+  Object.entries(absensi).sort((a,b) => a[0].localeCompare(b[0])).forEach(([tgl, day]) => {
+    const d = new Date(tgl), r = day[id];
+    if (!r || !r.status) return;
+    if (rangkumanMode === 'bulanan'){
+      if (d.getMonth()+1 !== bulan || d.getFullYear() !== tahun) return;
+    } else if (rangkumanMode === 'tahunan'){
+      if (d.getFullYear() !== tahun) return;
+    } else {
+      const dari = document.getElementById('rmDari').value;
+      const sampai = document.getElementById('rmSampai').value;
+      if (dari && tgl < dari) return;
+      if (sampai && tgl > sampai) return;
+    }
+    if (r.status === 'hadir') hadir++; else if (r.status === 'izin') izin++; else if (r.status === 'sakit') sakit++;
+    rows.push({
+      tgl,
+      tglFmt: d.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' }),
+      status: r.status, masuk: r.masuk||'—', keluar: r.keluar||'—', keterangan: r.keterangan || '—'
+    });
+  });
+  const total = hadir + izin + sakit;
+  const rate = total > 0 ? Math.round((hadir/total)*100) : 0;
+  const periodeLabel = rangkumanMode === 'bulanan'
+    ? `${['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][bulan]} ${tahun}`
+    : rangkumanMode === 'tahunan' ? `Tahun ${tahun}`
+    : `${new Date(document.getElementById('rmDari').value).toLocaleDateString('id-ID')} — ${new Date(document.getElementById('rmSampai').value).toLocaleDateString('id-ID')}`;
+  return { rows, hadir, izin, sakit, rate, periodeLabel, total };
+}
+
+function renderRangkuman(){
+  const k = currentKaryawan;
+  const data = getRangkumanData();
+  rangkumanData = data;
+  const preview = document.getElementById('rangkumanPreview');
+  const statusBadge = (s) => {
+    const map = { hadir:'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400', izin:'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400', sakit:'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400' };
+    const label = { hadir:'Hadir', izin:'Izin', sakit:'Sakit' }[s];
+    return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${map[s]}">${label}</span>`;
+  };
+  preview.innerHTML = `
+    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700">
+      <div class="text-center mb-6 pb-4 border-b border-slate-200 dark:border-slate-700">
+        <h2 class="font-display font-extrabold text-2xl text-[#0F4C81] dark:text-blue-400">RANGKUMAN ABSENSI</h2>
+        <p class="text-xs text-slate-500 mt-1">PT TRIMATRA IIGUNA</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mb-5 text-sm">
+        <div><span class="text-slate-500">Nama:</span> <strong>${k.nama}</strong></div>
+        <div><span class="text-slate-500">NIK:</span> <strong>${k.nik}</strong></div>
+        <div><span class="text-slate-500">Jabatan:</span> <strong>${k.jabatan}</strong></div>
+        <div><span class="text-slate-500">Divisi:</span> <strong>${k.divisi}</strong></div>
+      </div>
+      <div class="mb-5 p-3 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-sm">
+        <span class="text-slate-600 dark:text-slate-400">Periode:</span> <strong class="text-[#0F4C81] dark:text-blue-400">${data.periodeLabel}</strong>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+        <div class="bg-green-50 dark:bg-green-900/20 rounded-xl p-3 text-center"><p class="text-2xl font-bold text-green-600 dark:text-green-400">${data.hadir}</p><p class="text-[10px] text-slate-500 mt-1">Hadir</p></div>
+        <div class="bg-yellow-50 dark:bg-yellow-900/20 rounded-xl p-3 text-center"><p class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">${data.izin}</p><p class="text-[10px] text-slate-500 mt-1">Izin</p></div>
+        <div class="bg-orange-50 dark:bg-orange-900/20 rounded-xl p-3 text-center"><p class="text-2xl font-bold text-orange-600 dark:text-orange-400">${data.sakit}</p><p class="text-[10px] text-slate-500 mt-1">Sakit</p></div>
+        <div class="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-3 text-center"><p class="text-2xl font-bold text-blue-600 dark:text-blue-400">${data.rate}%</p><p class="text-[10px] text-slate-500 mt-1">Rate</p></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead><tr class="bg-slate-100 dark:bg-slate-700 text-left">
+            <th class="px-3 py-2 font-bold">TANGGAL</th><th class="px-3 py-2 font-bold">STATUS</th><th class="px-3 py-2 font-bold">MASUK</th><th class="px-3 py-2 font-bold">KELUAR</th><th class="px-3 py-2 font-bold">KETERANGAN</th>
+          </tr></thead>
+          <tbody>
+            ${data.rows.length ? data.rows.map(r => `<tr class="border-b border-slate-100 dark:border-slate-700/50">
+              <td class="px-3 py-2">${r.tglFmt}</td>
+              <td class="px-3 py-2">${statusBadge(r.status)}</td>
+              <td class="px-3 py-2">${r.masuk}</td>
+              <td class="px-3 py-2">${r.keluar}</td>
+              <td class="px-3 py-2 text-slate-500">${r.keterangan}</td>
+            </tr>`).join('') : `<tr><td colspan="5" class="text-center py-6 text-slate-400">Tidak ada data pada periode ini</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-[10px] text-slate-400 mt-4 text-center">Dibuat: ${new Date().toLocaleString('id-ID')}</p>
+    </div>`;
+}
+
+function printRangkuman(){
+  if (!rangkumanData) return;
+  const k = currentKaryawan;
+  const d = rangkumanData;
+  const html = `<!DOCTYPE html><html><head><title>Rangkuman - ${k.nama}</title>
+<style>
+  * { font-family: Arial, sans-serif; box-sizing: border-box; }
+  body { padding: 32px; color: #333; font-size: 12px; }
+  h1 { color: #0F4C81; text-align: center; margin: 0; font-size: 20px; }
+  .sub { text-align: center; color: #666; margin-bottom: 20px; font-size: 11px; }
+  .info { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; margin-bottom: 12px; }
+  .info div { padding: 3px 0; }
+  .info span { color: #666; }
+  .periode { background: #EFF6FF; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+  .stat { text-align: center; border: 1px solid #ddd; padding: 8px; border-radius: 6px; }
+  .stat-num { font-size: 20px; font-weight: bold; color: #0F4C81; }
+  .stat-lbl { font-size: 10px; color: #666; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+  th { background: #0F4C81; color: white; padding: 6px 8px; text-align: left; font-size: 11px; }
+  td { padding: 6px 8px; border-bottom: 1px solid #eee; }
+  .footer { text-align: center; color: #999; font-size: 10px; margin-top: 20px; }
+</style></head><body>
+  <h1>RANGKUMAN ABSENSI</h1>
+  <p class="sub">PT TRIMATRA IIGUNA</p>
+  <div class="info">
+    <div><span>Nama:</span> <strong>${k.nama}</strong></div>
+    <div><span>NIK:</span> <strong>${k.nik}</strong></div>
+    <div><span>Jabatan:</span> <strong>${k.jabatan}</strong></div>
+    <div><span>Divisi:</span> <strong>${k.divisi}</strong></div>
+  </div>
+  <div class="periode"><strong>Periode:</strong> ${d.periodeLabel}</div>
+  <div class="stats">
+    <div class="stat"><div class="stat-num">${d.hadir}</div><div class="stat-lbl">Hadir</div></div>
+    <div class="stat"><div class="stat-num">${d.izin}</div><div class="stat-lbl">Izin</div></div>
+    <div class="stat"><div class="stat-num">${d.sakit}</div><div class="stat-lbl">Sakit</div></div>
+    <div class="stat"><div class="stat-num">${d.rate}%</div><div class="stat-lbl">Rate</div></div>
+  </div>
+  <table>
+    <thead><tr><th>Tanggal</th><th>Status</th><th>Masuk</th><th>Keluar</th><th>Keterangan</th></tr></thead>
+    <tbody>${d.rows.map(r => `<tr><td>${r.tglFmt}</td><td>${r.status}</td><td>${r.masuk}</td><td>${r.keluar}</td><td>${r.keterangan}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;padding:20px;color:#999">Tidak ada data</td></tr>'}</tbody>
+  </table>
+  <p class="footer">Dicetak: ${new Date().toLocaleString('id-ID')}</p>
+</body></html>`;
+  const win = window.open('', '_blank');
+  win.document.write(html);
+  win.document.close();
+  win.onload = () => { win.focus(); win.print(); };
+}
+
+function downloadPDFRangkuman(){
+  if (!rangkumanData) return;
+  const k = currentKaryawan;
+  const d = rangkumanData;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(16); doc.setTextColor(15, 76, 129);
+  doc.text('RANGKUMAN ABSENSI', 105, 18, { align: 'center' });
+  doc.setFontSize(9); doc.setTextColor(100);
+  doc.text('PT TRIMATRA IIGUNA', 105, 24, { align: 'center' });
+  doc.setFontSize(10); doc.setTextColor(0);
+  doc.text(`Nama: ${k.nama}`, 14, 35);
+  doc.text(`Jabatan: ${k.jabatan}`, 14, 41);
+  doc.text(`NIK: ${k.nik}`, 110, 35);
+  doc.text(`Divisi: ${k.divisi}`, 110, 41);
+  doc.setFillColor(239, 246, 255);
+  doc.rect(14, 46, 182, 8, 'F');
+  doc.setFontSize(10); doc.setTextColor(15, 76, 129);
+  doc.text(`Periode: ${d.periodeLabel}`, 16, 51.5);
+  doc.autoTable({
+    startY: 60,
+    head: [['Tanggal', 'Status', 'Masuk', 'Keluar', 'Keterangan']],
+    body: d.rows.length ? d.rows.map(r => [r.tglFmt, r.status.charAt(0).toUpperCase() + r.status.slice(1), r.masuk, r.keluar, r.keterangan]) : [['-','-','-','-','Tidak ada data']],
+    theme: 'grid',
+    headStyles: { fillColor: [15, 76, 129], fontSize: 10 },
+    styles: { fontSize: 9 },
+    margin: { left: 14, right: 14 }
+  });
+  const finalY = doc.lastAutoTable.finalY + 10;
+  doc.setFontSize(9); doc.setTextColor(80);
+  doc.text(`Hadir: ${d.hadir}  |  Izin: ${d.izin}  |  Sakit: ${d.sakit}  |  Rate: ${d.rate}%`, 14, finalY);
+  doc.setFontSize(8); doc.setTextColor(150);
+  doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')}`, 14, finalY + 8);
+  doc.save(`Rangkuman-${k.nama}-${d.periodeLabel.replace(/ /g,'-')}.pdf`);
+  showToast('📄 PDF berhasil diunduh', 'success');
+}
+
+// ============ ADMIN ============
+function renderAdmin(){ renderStats(); renderTable(); renderLaporanOptions(); renderLaporanDetail(); }
+function renderStats(){
+  document.getElementById('statTotal').textContent = karyawan.length;
+  const today = absensi[todayKey()] || {};
+  let hadir = 0, izinSakit = 0;
+  karyawan.forEach(k => {
+    const r = today[k.id];
+    if (r?.status === 'hadir' && r.masuk) hadir++;
+    if (r?.status === 'izin' || r?.status === 'sakit') izinSakit++;
+  });
+  document.getElementById('statHadir').textContent = hadir;
+  document.getElementById('statIzin').textContent = izinSakit;
+  document.getElementById('statRate').textContent = karyawan.length ? Math.round(hadir/karyawan.length*100) + '%' : '0%';
+}
+function renderTable(){
+  const today = absensi[todayKey()] || {};
+  document.getElementById('adminTableBody').innerHTML = karyawan.map(k => {
+    const rec = today[k.id];
+    let badge = '<span class="px-2 py-1 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-700 text-slate-500">BELUM</span>';
+    if (rec?.status === 'hadir' && rec.keluar) badge = '<span class="px-2 py-1 rounded-full text-[10px] font-bold bg-green-100 dark:bg-green-900/30 text-green-700">SELESAI</span>';
+    else if (rec?.status === 'hadir') badge = '<span class="px-2 py-1 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-900/30 text-blue-700">HADIR</span>';
+    else if (rec?.status === 'izin') badge = '<span class="px-2 py-1 rounded-full text-[10px] font-bold bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700">IZIN</span>';
+    else if (rec?.status === 'sakit') badge = '<span class="px-2 py-1 rounded-full text-[10px] font-bold bg-orange-100 dark:bg-orange-900/30 text-orange-700">SAKIT</span>';
+    const avatarHTML = k.foto ? `<img src="${k.foto}" class="w-8 h-8 rounded-lg object-cover">` : `<div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0F4C81] to-[#0a3559] flex items-center justify-center text-white text-[10px] font-bold">${getInitials(k.nama)}</div>`;
+    return `<tr class="border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/20 transition">
+      <td class="px-4 py-2.5">
+        <div class="flex items-center gap-2">
+          ${avatarHTML}
+          <span class="font-semibold">${k.nama}</span>
+        </div>
+      </td>
+      <td class="px-4 py-2.5"><code class="text-xs bg-slate-100 dark:bg-slate-700 px-2 py-1 rounded">${k.username}</code></td>
+      <td class="px-4 py-2.5 text-slate-500">${k.nik}</td>
+      <td class="px-4 py-2.5">${k.divisi}</td>
+      <td class="px-4 py-2.5 text-slate-500">${k.jabatan}</td>
+      <td class="px-4 py-2.5">${badge}</td>
+      <td class="px-4 py-2.5 text-right whitespace-nowrap">
+        <button onclick="showPass(${k.id})" title="Lihat Password" class="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 hover:bg-purple-200 transition mr-1"><i class="fa-solid fa-eye text-xs"></i></button>
+        <button onclick="editKaryawan(${k.id})" title="Edit" class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/30 text-blue-600 hover:bg-blue-200 transition mr-1"><i class="fa-solid fa-pen text-xs"></i></button>
+        <button onclick="hapusKaryawan(${k.id})" title="Hapus" class="w-8 h-8 rounded-lg bg-red-100 dark:bg-red-900/30 text-red-600 hover:bg-red-200 transition"><i class="fa-solid fa-trash text-xs"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function showPass(id){
+  const k = karyawan.find(x => x.id === id);
+  lihatPassData = k; lihatPassVisible = false;
+  document.getElementById('lihatPassNama').textContent = k.nama;
+  document.getElementById('lihatPassValue').textContent = '••••••';
+  document.getElementById('lihatPassIcon').className = 'fa-solid fa-eye';
+  document.getElementById('modalLihatPass').classList.remove('hidden');
+}
+function toggleLihatPass(){
+  lihatPassVisible = !lihatPassVisible;
+  if (lihatPassVisible){
+    const pass = lihatPassData.passwordEnc ? decPass(lihatPassData.passwordEnc) : '(tidak tersedia)';
+    document.getElementById('lihatPassValue').textContent = pass;
+    document.getElementById('lihatPassIcon').className = 'fa-solid fa-eye-slash';
+  } else {
+    document.getElementById('lihatPassValue').textContent = '••••••';
+    document.getElementById('lihatPassIcon').className = 'fa-solid fa-eye';
+  }
+}
+function closeLihatPass(){ document.getElementById('modalLihatPass').classList.add('hidden'); }
+
+function renderLaporanOptions(){
+  const sel = document.getElementById('filterKaryawan');
+  sel.innerHTML = karyawan.map(k => `<option value="${k.id}">${k.nama} — ${k.divisi}</option>`).join('');
+}
+function setMode(mode){
+  modeLaporan = mode;
+  const tB = document.getElementById('tabBulanan'), tT = document.getElementById('tabTahunan'), fB = document.getElementById('filterBulan');
+  if (mode === 'bulanan'){
+    tB.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition bg-white dark:bg-slate-800 shadow-sm';
+    tT.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-500';
+    fB.classList.remove('hidden');
+  } else {
+    tT.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition bg-white dark:bg-slate-800 shadow-sm';
+    tB.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-500';
+    fB.classList.add('hidden');
+  }
+  renderLaporanDetail();
+}
+function renderLaporanDetail(){
+  const id = parseInt(document.getElementById('filterKaryawan').value);
+  const k = karyawan.find(x => x.id === id); if (!k) return;
+  const bulan = parseInt(document.getElementById('filterBulan').value);
+  const tahun = parseInt(document.getElementById('filterTahun').value);
+  let hadir = 0, izin = 0, sakit = 0, totalMenit = 0, totalHari = 0;
+  const rows = [];
+  Object.entries(absensi).sort((a,b) => b[0].localeCompare(a[0])).forEach(([tgl, day]) => {
+    const d = new Date(tgl), r = day[id];
+    if (!r || !r.status) return;
+    if (modeLaporan === 'bulanan'){ if (d.getMonth()+1 !== bulan || d.getFullYear() !== tahun) return; }
+    else { if (d.getFullYear() !== tahun) return; }
+    let jam = '—';
+    if (r.status === 'hadir' && r.masuk && r.keluar){
+      const [hm, mm] = r.masuk.split(':').map(Number), [hk, mk] = r.keluar.split(':').map(Number);
+      const diff = (hk*60+mk) - (hm*60+mm);
+      if (diff > 0){ jam = `${Math.floor(diff/60)}j ${diff%60}m`; totalMenit += diff; }
+    }
+    if (r.status === 'hadir') hadir++; else if (r.status === 'izin') izin++; else if (r.status === 'sakit') sakit++;
+    totalHari++;
+    const fmt = d.toLocaleDateString('id-ID', { day:'2-digit', month:'2-digit', year: modeLaporan==='tahunan'?'numeric':undefined });
+    rows.push({ tgl:fmt, status:r.status, masuk:r.masuk||'—', keluar:r.keluar||'—', jam, keterangan:r.keterangan||'' });
+  });
+  const rate = totalHari ? Math.round(hadir/totalHari*100) : 0;
+  const totalJamStr = totalMenit > 0 ? `${Math.floor(totalMenit/60)} jam ${totalMenit%60} menit` : '—';
+  const periodeLabel = modeLaporan === 'bulanan'
+    ? `${['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][bulan]} ${tahun}`
+    : `Tahun ${tahun}`;
+  const statusBadge = (s) => {
+    const map = { hadir:'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400', izin:'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400', sakit:'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400' };
+    const label = { hadir:'Hadir', izin:'Izin', sakit:'Sakit' }[s];
+    return `<span class="px-2 py-1 rounded-full text-xs font-semibold ${map[s]}">${label}</span>`;
+  };
+  document.getElementById('laporanDetail').innerHTML = `
+    <div class="flex items-center gap-4 mb-5 pb-5 border-b border-slate-100 dark:border-slate-700">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#0F4C81] to-[#0a3559] flex items-center justify-center text-white font-display font-bold text-xl overflow-hidden">${k.foto ? `<img src="${k.foto}" class="w-full h-full object-cover">` : getInitials(k.nama)}</div>
+      <div class="flex-1"><h3 class="font-display font-bold text-lg">${k.nama}</h3>
+        <p class="text-sm text-slate-500">NIK: ${k.nik} • ${k.jabatan} • Divisi ${k.divisi} • <code class="text-xs bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded">${k.username}</code></p></div>
+      <div class="text-right"><p class="text-xs text-slate-500">Periode</p><p class="font-display font-bold text-sm">${periodeLabel}</p></div>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+      <div class="bg-green-50 dark:bg-green-900/20 rounded-xl p-4 text-center"><p class="text-2xl font-bold text-green-600 dark:text-green-400">${hadir}</p><p class="text-xs text-slate-500 mt-1">Hadir</p></div>
+      <div class="bg-yellow-50 dark:bg-yellow-900/20 rounded-xl p-4 text-center"><p class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">${izin}</p><p class="text-xs text-slate-500 mt-1">Izin</p></div>
+      <div class="bg-orange-50 dark:bg-orange-900/20 rounded-xl p-4 text-center"><p class="text-2xl font-bold text-orange-600 dark:text-orange-400">${sakit}</p><p class="text-xs text-slate-500 mt-1">Sakit</p></div>
+      <div class="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-4 text-center"><p class="text-2xl font-bold text-blue-600 dark:text-blue-400">${rate}%</p><p class="text-xs text-slate-500 mt-1">Rate</p></div>
+    </div>
+    <div class="mb-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-700/30 flex items-center justify-between">
+      <span class="text-sm text-slate-500">Total Jam Kerja</span><span class="font-display font-bold text-[#0F4C81] dark:text-blue-400">${totalJamStr}</span>
+    </div>
+    <div class="overflow-x-auto"><table class="w-full text-sm">
+      <thead><tr class="text-left text-xs text-slate-500 border-b border-slate-200 dark:border-slate-700">
+        <th class="py-3 font-semibold">TANGGAL</th><th class="py-3 font-semibold">STATUS</th><th class="py-3 font-semibold">MASUK</th><th class="py-3 font-semibold">KELUAR</th><th class="py-3 font-semibold">JAM KERJA</th><th class="py-3 font-semibold">KETERANGAN</th>
+      </tr></thead>
+      <tbody>${rows.length ? rows.map(r => `<tr class="border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
+        <td class="py-3 font-medium">${r.tgl}</td>
+        <td class="py-3">${statusBadge(r.status)}</td>
+        <td class="py-3">${r.masuk}</td>
+        <td class="py-3">${r.keluar}</td>
+        <td class="py-3">${r.jam}</td>
+        <td class="py-3 text-slate-500 text-xs">${r.keterangan || '—'}</td>
+      </tr>`).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400">Tidak ada data absensi pada periode ${periodeLabel}</td></tr>`}</tbody>
+    </table></div>`;
+}
+function exportLaporan(){
+  const id = parseInt(document.getElementById('filterKaryawan').value);
+  const k = karyawan.find(x => x.id === id); if (!k) return;
+  const bulan = parseInt(document.getElementById('filterBulan').value), tahun = parseInt(document.getElementById('filterTahun').value);
+  const periodeLabel = modeLaporan === 'bulanan' ? `${['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][bulan]}-${tahun}` : `Tahun-${tahun}`;
+  let csv = `Laporan Absensi - ${k.nama}\nNIK,${k.nik}\nDivisi,${k.divisi}\nJabatan,${k.jabatan}\nPeriode,${periodeLabel}\n\nTanggal,Status,Masuk,Keluar,Keterangan\n`;
+  Object.entries(absensi).sort((a,b)=>b[0].localeCompare(a[0])).forEach(([tgl, day]) => {
+    const d = new Date(tgl), r = day[id]; if (!r || !r.status) return;
+    if (modeLaporan === 'bulanan'){ if (d.getMonth()+1 !== bulan || d.getFullYear() !== tahun) return; }
+    else { if (d.getFullYear() !== tahun) return; }
+    csv += `${tgl},${r.status},${r.masuk||''},${r.keluar||''},"${(r.keterangan||'').replace(/"/g,'""')}"\n`;
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `laporan-${k.username}-${periodeLabel}.csv`; a.click();
+  showToast('📥 Laporan berhasil diexport', 'success');
+}
+
+// ============ MODAL ADMIN ADD/EDIT ============
+function autoUsername(){
+  if (editId) return;
+  const nama = document.getElementById('inpNama').value.trim(); if (!nama) return;
+  const base = nama.split(' ')[0].toLowerCase().replace(/[^a-z0-9]/g,''); if (!base) return;
+  let u = base, n = 1;
+  while (karyawan.find(x => x.username.toLowerCase() === u) || u === 'admin26'){ n++; u = base + n; }
+  document.getElementById('inpUser').value = u;
+}
+function openModal(id=null){
+  editId = id;
+  const passHint = document.getElementById('passHint');
+  const curInfo = document.getElementById('currentPassInfo');
+  if (id){
+    const k = karyawan.find(x => x.id === id);
+    document.getElementById('modalTitle').textContent = 'Edit Karyawan';
+    document.getElementById('inpNama').value = k.nama;
+    document.getElementById('inpUser').value = k.username;
+    document.getElementById('inpNik').value = k.nik;
+    document.getElementById('inpDivisi').value = k.divisi;
+    document.getElementById('inpJabatan').value = k.jabatan;
+    document.getElementById('inpPass').value = k.passwordEnc ? decPass(k.passwordEnc) : '';
+    document.getElementById('inpPass').type = 'text';
+    passHint.textContent = '(bisa diubah)';
+    curInfo.classList.remove('hidden');
+    curInfo.innerHTML = '<i class="fa-solid fa-info-circle mr-1"></i>Password saat ini ditampilkan. Ubah untuk reset.';
+  } else {
+    document.getElementById('modalTitle').textContent = 'Tambah Karyawan';
+    ['inpNama','inpUser','inpNik','inpDivisi','inpJabatan','inpPass'].forEach(x => document.getElementById(x).value = '');
+    document.getElementById('inpPass').type = 'password';
+    passHint.textContent = '(wajib untuk login)';
+    curInfo.classList.add('hidden');
+  }
+  document.getElementById('modal').classList.remove('hidden');
+}
+function closeModal(){ document.getElementById('modal').classList.add('hidden'); }
+
+async function saveKaryawan(){
+  const nama = document.getElementById('inpNama').value.trim();
+  const username = document.getElementById('inpUser').value.trim().toLowerCase();
+  const nik = document.getElementById('inpNik').value.trim();
+  const divisi = document.getElementById('inpDivisi').value.trim();
+  const jabatan = document.getElementById('inpJabatan').value.trim();
+  const pass = document.getElementById('inpPass').value;
+  if (!nama || !username || !nik || !divisi || !jabatan) return showToast('⚠️ Lengkapi semua data', 'info');
+  if (username.length < 3) return showToast('⚠️ Username minimal 3 karakter', 'info');
+  if (!/^[a-z0-9_]+$/.test(username)) return showToast('⚠️ Username hanya huruf/angka/underscore', 'info');
+  if (username === 'admin26') return showToast('⚠️ Username tidak tersedia', 'info');
+  const dup = karyawan.find(x => x.username.toLowerCase() === username && x.id !== editId);
+  if (dup) return showToast('⚠️ Username sudah dipakai', 'info');
+  
+  if (editId){
+    const k = karyawan.find(x => x.id === editId);
+    const oldPass = k.passwordEnc ? decPass(k.passwordEnc) : '';
+    Object.assign(k, { nama, username, nik, divisi, jabatan });
+    if (pass && pass !== oldPass){
+      if (pass.length < 4) return showToast('⚠️ Password minimal 4 karakter', 'info');
+      k.salt = generateSalt();
+      k.passwordHash = await hashPassword(pass, k.salt);
+      k.passwordEnc = encPass(pass);
+    }
+    showToast('✅ Data diupdate', 'success');
+  } else {
+    if (!pass) return showToast('⚠️ Password wajib untuk karyawan baru', 'info');
+    if (pass.length < 4) return showToast('⚠️ Password minimal 4 karakter', 'info');
+    const salt = generateSalt();
+    const passwordHash = await hashPassword(pass, salt);
+    const passwordEnc = encPass(pass);
+    const newId = Math.max(0, ...karyawan.map(x => x.id)) + 1;
+    karyawan.push({ id:newId, nama, username, passwordHash, passwordEnc, salt, nik, divisi, jabatan, foto: null });
+    showToast('✅ Karyawan ditambahkan', 'success');
+  }
+  saveData(); closeModal(); renderAdmin();
+}
+function editKaryawan(id){ openModal(id); }
+function hapusKaryawan(id){
+  const k = karyawan.find(x => x.id === id);
+  if (!confirm(`Hapus karyawan "${k.nama}"?`)) return;
+  karyawan = karyawan.filter(x => x.id !== id);
+  saveData(); renderAdmin(); showToast('🗑️ Karyawan dihapus', 'info');
+}
+
+function logout(){
+  if (cameraStream){ cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+  currentUser = null; currentKaryawan = null;
+  document.getElementById('karyawanPage').classList.add('hidden');
+  document.getElementById('adminPage').classList.add('hidden');
+  document.getElementById('loginPage').classList.remove('hidden');
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').classList.add('hidden');
+  switchAuthTab('masuk');
+}
+function showToast(msg, type='info'){
+  const el = document.createElement('div');
+  el.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-[110] px-5 py-3 rounded-xl text-white font-semibold text-sm shadow-2xl fade-in ${type==='success'?'bg-green-600':'bg-slate-800'}`;
+  el.textContent = msg; document.body.appendChild(el); setTimeout(()=>el.remove(), 3000);
+}
+
+window.addEventListener('beforeunload', () => {
+  if (cameraStream) cameraStream.getTracks().forEach(t => t.stop());
+});
+</script>
+</body>
+</html>
